@@ -6,7 +6,8 @@ class WordBuilderGame {
     this.height = 560;
 
     // Game state
-    this.screen = "menu"; // "menu" | "howto" | "levels" | "playing" | "closed"
+    this.screen = "menu"; // "menu" | "howto" | "levels" | "playing" | "success" | "closed"
+    this.environment = "classroom"; // "classroom" | "space"
     this.levelIndex = 0;
     this.score = 0;
     this.streak = 0;
@@ -23,10 +24,11 @@ class WordBuilderGame {
     this.slots = [];
     this.buttons = [];
     this.menuButtons = [
-      { id: "play", text: "Play", x: 290, y: 215, w: 220, h: 48, color: "#10b981" },
-      { id: "levels", text: "Level Selection", x: 290, y: 275, w: 220, h: 48, color: "#8b5cf6" },
-      { id: "howto", text: "Instructions", x: 290, y: 335, w: 220, h: 48, color: "#3b82f6" },
-      { id: "exit", text: "Exit", x: 290, y: 395, w: 220, h: 48, color: "#ef4444" }
+      { id: "play", text: "Play", x: 290, y: 205, w: 220, h: 44, color: "#10b981" },
+      { id: "levels", text: "Level Selection", x: 290, y: 258, w: 220, h: 44, color: "#8b5cf6" },
+      { id: "howto", text: "Instructions", x: 290, y: 311, w: 220, h: 44, color: "#3b82f6" },
+      { id: "env", text: "Theme: Classroom", x: 290, y: 364, w: 220, h: 44, color: "#0ea5e9" },
+      { id: "exit", text: "Exit", x: 290, y: 417, w: 220, h: 44, color: "#ef4444" }
     ];
     this.levelButtons = WORD_BANK.map((entry, i) => {
       const col = i % 4;
@@ -45,7 +47,8 @@ class WordBuilderGame {
     });
     this.backButton = { id: "back", text: "Back to Menu", x: 300, y: 425, w: 200, h: 48, color: "#6366f1" };
     this.nextLevelButton = { id: "nextLevel", text: "Next Level", x: 290, y: 345, w: 220, h: 52, color: "#10b981" };
-    this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 80, h: 36, color: "#64748b" };
+    this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 72, h: 36, color: "#64748b" };
+    this.hudEnvButton = { id: "hudEnv", text: "Space", x: 102, y: 18, w: 72, h: 36, color: "#0ea5e9" };
     this.particles = [];
     this.floatingLetters = this.createFloatingLetters(18);
     this.collectibles = [];
@@ -434,14 +437,10 @@ class WordBuilderGame {
       this.streak += 1;
       const points = 100 + (this.streak - 1) * 25;
       this.score += points;
+      this.completedEntry = this.currentEntry;
       this.spawnParticles(this.width / 2, 240, "#34d399");
-      this.setFeedback(
-        `Correct! +${points} pts — ${this.currentEntry.definition}`,
-        "#34d399",
-        240
-      );
       this.levelIndex += 1;
-      setTimeout(() => this.loadLevel(this.levelIndex), 1400);
+      this.screen = "success";
     } else {
       this.streak = 0;
       this.setFeedback("Not quite! Try rearranging the letters.", "#f87171", 140);
@@ -831,6 +830,54 @@ class WordBuilderGame {
     ctx.restore();
   }
 
+  renderSuccess() {
+    const ctx = this.ctx;
+    const allDone = this.levelIndex >= WORD_BANK.length;
+    this.drawRoundedRect(130, 95, 540, 405, 20, "rgba(255, 255, 255, 0.96)", "#10b981");
+
+    ctx.fillStyle = "#059669";
+    ctx.font = "800 34px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(allDone ? "All Words Completed!" : "Level Complete!", this.width / 2, 150);
+
+    if (this.completedEntry) {
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "800 22px Nunito, Segoe UI, sans-serif";
+      ctx.fillText(`Word: ${this.completedEntry.word}`, this.width / 2, 200);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 15px Nunito, Segoe UI, sans-serif";
+      ctx.fillText(this.completedEntry.definition, this.width / 2, 238, 480);
+    }
+
+    ctx.fillStyle = "#d97706";
+    ctx.font = "800 26px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(`Score: ${this.score}`, this.width / 2, 295);
+
+    const nextBtn = this.nextLevelButton;
+    const nextHovered = this.hoveredId === nextBtn.id;
+    this.drawRoundedRect(
+      nextBtn.x,
+      nextBtn.y,
+      nextBtn.w,
+      nextBtn.h,
+      12,
+      nextBtn.color,
+      nextHovered ? "#1e293b" : null
+    );
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 19px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(allDone ? "Play Again" : "Next Level", nextBtn.x + nextBtn.w / 2, nextBtn.y + nextBtn.h / 2 + 1);
+
+    const back = this.backButton;
+    const backHovered = this.hoveredId === back.id;
+    this.drawRoundedRect(back.x, back.y, back.w, back.h, 12, back.color, backHovered ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(back.text, back.x + back.w / 2, back.y + back.h / 2 + 1);
+  }
+
   render() {
     const ctx = this.ctx;
 
@@ -850,6 +897,10 @@ class WordBuilderGame {
     }
     if (this.screen === "closed") {
       this.renderClosed();
+      return;
+    }
+    if (this.screen === "success") {
+      this.renderSuccess();
       return;
     }
 
