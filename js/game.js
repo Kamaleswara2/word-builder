@@ -832,22 +832,25 @@ class WordBuilderGame {
     ctx.fillText(`Target Word: ${this.currentEntry.word}`, this.width / 2, 175);
 
     // Word Slots on chalkboard
-    for (const slot of this.slots) {
+    const targetWord = this.currentEntry.word;
+    for (let i = 0; i < this.slots.length; i++) {
+      const slot = this.slots[i];
       const isHovered = this.hoveredId === slot.id;
       const hasLetter = slot.tileIndex !== null || slot.collectedChar !== null;
-      this.drawRoundedRect(
-        slot.x,
-        slot.y,
-        slot.w,
-        slot.h,
-        12,
-        hasLetter ? "#fef08a" : "rgba(255,255,255,0.14)",
-        isHovered ? "#fde047" : "rgba(255,255,255,0.45)"
-      );
+      const ch = slot.tileIndex !== null ? this.tiles[slot.tileIndex].char : slot.collectedChar;
+      const isCorrect = hasLetter && ch === targetWord[i];
+
+      let fill = "rgba(255,255,255,0.14)";
+      let stroke = isHovered ? "#fde047" : "rgba(255,255,255,0.45)";
+      if (hasLetter) {
+        fill = isCorrect ? "#bbf7d0" : "#fef08a";
+        stroke = isHovered ? "#1e293b" : isCorrect ? "#16a34a" : "#f59e0b";
+      }
+
+      this.drawRoundedRect(slot.x, slot.y, slot.w, slot.h, 12, fill, stroke);
 
       if (hasLetter) {
-        const ch = slot.tileIndex !== null ? this.tiles[slot.tileIndex].char : slot.collectedChar;
-        ctx.fillStyle = "#1e293b";
+        ctx.fillStyle = isCorrect ? "#14532d" : "#1e293b";
         ctx.font = "bold 28px Nunito, Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
