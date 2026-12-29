@@ -11,6 +11,10 @@ class WordBuilderGame {
     this.score = 0;
     this.streak = 0;
     this.inventory = [];
+    this.levelDuration = 45;
+    this.timeLeft = this.levelDuration;
+    this.levelEnding = false;
+    this.lastTimestamp = performance.now();
     this.showHint = false;
     this.feedback = { text: "", color: "#38bdf8", timer: 0 };
 
@@ -85,6 +89,8 @@ class WordBuilderGame {
     const entry = WORD_BANK[index % WORD_BANK.length];
     this.currentEntry = entry;
     this.showHint = false;
+    this.timeLeft = this.levelDuration;
+    this.levelEnding = false;
 
     // Shuffle letters for the tile rack
     const letters = entry.word.split("");
@@ -484,8 +490,21 @@ class WordBuilderGame {
     c.speedY = 1.0 + Math.random() * 1.1;
   }
 
-  update() {
+  update(dt = 1 / 60) {
     if (this.feedback.timer > 0) this.feedback.timer -= 1;
+
+    if (this.screen === "playing" && !this.levelEnding) {
+      this.timeLeft = Math.max(0, this.timeLeft - dt);
+      if (this.timeLeft === 0) {
+        this.levelEnding = true;
+        this.streak = 0;
+        this.setFeedback("Time's Up! Moving to next level...", "#ef4444", 120);
+        this.levelIndex += 1;
+        setTimeout(() => {
+          if (this.screen === "playing") this.loadLevel(this.levelIndex);
+        }, 1400);
+      }
+    }
 
     for (const fl of this.floatingLetters) {
       fl.y -= fl.speedY;
@@ -809,7 +828,11 @@ class WordBuilderGame {
 
     ctx.fillStyle = "#2563eb";
     ctx.textAlign = "center";
-    ctx.fillText(`Category: ${this.currentEntry.category}`, this.width / 2, 48);
+    ctx.fillText(`Category: ${this.currentEntry.category}`, this.width / 2 - 40, 48);
+
+    const secs = Math.ceil(this.timeLeft);
+    ctx.fillStyle = secs <= 10 ? "#ef4444" : "#0f766e";
+    ctx.fillText(`Time: ${secs}s`, this.width / 2 + 105, 48);
 
     ctx.fillStyle = "#d97706";
     ctx.textAlign = "right";
@@ -948,9 +971,11 @@ class WordBuilderGame {
     }
   }
 
-  loop() {
-    this.update();
+  loop(timestamp = performance.now()) {
+    const dt = Math.min(0.1, (timestamp - this.lastTimestamp) / 1000);
+    this.lastTimestamp = timestamp;
+    this.update(dt);
     this.render();
-    requestAnimationFrame(() => this.loop());
+    requestAnimationFrame((ts) => this.loop(ts));
   }
 }
