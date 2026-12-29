@@ -31,6 +31,18 @@ class WordBuilderGame {
     this.canvas.width = this.width * dpr;
     this.canvas.height = this.height * dpr;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Responsive CSS display sizing within single-screen container
+    const parent = this.canvas.parentElement;
+    if (parent) {
+      const availW = parent.clientWidth - 16;
+      const availH = parent.clientHeight - 16;
+      const scale = Math.min(availW / this.width, availH / this.height, 1);
+      if (scale > 0) {
+        this.canvas.style.width = `${Math.floor(this.width * scale)}px`;
+        this.canvas.style.height = `${Math.floor(this.height * scale)}px`;
+      }
+    }
   }
 
   loadLevel(index) {
@@ -104,6 +116,8 @@ class WordBuilderGame {
       const pos = this.getMousePos(e);
       this.handleClick(pos.x, pos.y);
     });
+
+    window.addEventListener("resize", () => this.setupCanvasResolution());
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "Enter") this.submitWord();
