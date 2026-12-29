@@ -672,24 +672,43 @@ class WordBuilderGame {
 
   renderHowTo() {
     const ctx = this.ctx;
-    this.drawRoundedRect(120, 110, 560, 380, 20, "rgba(255, 255, 255, 0.96)", "#3b82f6");
+    this.drawRoundedRect(90, 75, 620, 425, 20, "rgba(255, 255, 255, 0.96)", "#3b82f6");
 
     ctx.fillStyle = "#1d4ed8";
-    ctx.font = "800 30px Nunito, Segoe UI, sans-serif";
+    ctx.font = "800 28px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("Instructions", this.width / 2, 160);
+    ctx.fillText("Beginner's Tutorial", this.width / 2, 118);
 
-    const lines = [
-      "1. Click letter tiles to place them into the chalkboard slots.",
-      "2. Click a placed letter (or press Backspace) to remove it.",
-      "3. Use Shuffle to rearrange tiles or Hint for a clue.",
-      "4. Click Submit (or press Enter) to check your word & earn points!"
+    const steps = [
+      {
+        title: "1. Move Your Character",
+        desc: "Press Left / Right Arrow keys (or A and D) to walk across the screen.",
+        color: "#10b981"
+      },
+      {
+        title: "2. Collect Floating Letters",
+        desc: "Touch falling letter bubbles to catch them in your Bag (+15 pts each).",
+        color: "#f59e0b"
+      },
+      {
+        title: "3. Arrange & Submit Words",
+        desc: "Click Bag letters or Tiles to fill slots (green = right spot!), then Submit!",
+        color: "#8b5cf6"
+      }
     ];
-    ctx.fillStyle = "#334155";
-    ctx.font = "600 16px Nunito, Segoe UI, sans-serif";
-    lines.forEach((line, i) => {
-      ctx.fillText(line, this.width / 2, 225 + i * 42);
+
+    steps.forEach((step, i) => {
+      const y = 160 + i * 82;
+      this.drawRoundedRect(120, y, 560, 68, 12, "#f8fafc", step.color);
+      ctx.fillStyle = step.color;
+      ctx.font = "800 17px Nunito, Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(step.title, 140, y + 22);
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 14px Nunito, Segoe UI, sans-serif";
+      ctx.fillText(step.desc, 140, y + 46);
     });
 
     const btn = this.backButton;
@@ -697,6 +716,7 @@ class WordBuilderGame {
     this.drawRoundedRect(btn.x, btn.y, btn.w, btn.h, 12, btn.color, isHovered ? "#1e293b" : null);
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
     ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
   }
 
