@@ -48,6 +48,7 @@ class WordBuilderGame {
     });
     this.backButton = { id: "back", text: "Back to Menu", x: 300, y: 425, w: 200, h: 48, color: "#6366f1" };
     this.nextLevelButton = { id: "nextLevel", text: "Next Level", x: 290, y: 345, w: 220, h: 52, color: "#10b981" };
+    this.retryButton = { id: "retry", text: "Try Again", x: 290, y: 345, w: 220, h: 52, color: "#f59e0b" };
     this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 72, h: 36, color: "#64748b" };
     this.hudEnvButton = { id: "hudEnv", text: "Space", x: 102, y: 18, w: 72, h: 36, color: "#0ea5e9" };
     this.gates = [
@@ -219,6 +220,11 @@ class WordBuilderGame {
       if (this.inRect(x, y, this.backButton)) return this.backButton.id;
       return null;
     }
+    if (this.screen === "gameover") {
+      if (this.inRect(x, y, this.retryButton)) return this.retryButton.id;
+      if (this.inRect(x, y, this.backButton)) return this.backButton.id;
+      return null;
+    }
 
     if (this.inRect(x, y, this.hudMenuButton)) return this.hudMenuButton.id;
     if (this.inRect(x, y, this.hudEnvButton)) return this.hudEnvButton.id;
@@ -254,12 +260,12 @@ class WordBuilderGame {
   }
 
   getInventoryButtons() {
-    const visible = this.inventory.slice(-6);
+    const visible = this.inventory.slice(-5);
     return visible.map((char, i) => ({
       id: `inv-${i}`,
       invIndex: this.inventory.length - visible.length + i,
       char,
-      x: 118 + i * 34,
+      x: 186 + i * 34,
       y: 515,
       w: 28,
       h: 28
@@ -323,6 +329,18 @@ class WordBuilderGame {
           this.score = 0;
           this.streak = 0;
         }
+        this.screen = "playing";
+        this.loadLevel(this.levelIndex);
+        return;
+      }
+      if (this.inRect(x, y, this.backButton)) {
+        this.screen = "menu";
+      }
+      return;
+    }
+
+    if (this.screen === "gameover") {
+      if (this.inRect(x, y, this.retryButton)) {
         this.screen = "playing";
         this.loadLevel(this.levelIndex);
         return;
@@ -558,11 +576,7 @@ class WordBuilderGame {
       if (this.timeLeft === 0) {
         this.levelEnding = true;
         this.streak = 0;
-        this.setFeedback("Time's Up! Moving to next level...", "#ef4444", 120);
-        this.levelIndex += 1;
-        setTimeout(() => {
-          if (this.screen === "playing") this.loadLevel(this.levelIndex);
-        }, 1400);
+        this.screen = "gameover";
       }
     }
 
@@ -1008,6 +1022,40 @@ class WordBuilderGame {
     ctx.fillText(back.text, back.x + back.w / 2, back.y + back.h / 2 + 1);
   }
 
+  renderGameOver() {
+    const ctx = this.ctx;
+    this.drawRoundedRect(140, 100, 520, 395, 20, "rgba(255, 255, 255, 0.96)", "#f59e0b");
+
+    ctx.fillStyle = "#d97706";
+    ctx.font = "800 34px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Time's Up!", this.width / 2, 155);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "600 17px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(`Target Word was: ${this.currentEntry.word}`, this.width / 2, 205);
+    ctx.fillText(`Level Reached: ${this.levelIndex + 1}`, this.width / 2, 240);
+
+    ctx.fillStyle = "#1d4ed8";
+    ctx.font = "800 26px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(`Final Score: ${this.score}`, this.width / 2, 290);
+
+    const retry = this.retryButton;
+    const retryHovered = this.hoveredId === retry.id;
+    this.drawRoundedRect(retry.x, retry.y, retry.w, retry.h, 12, retry.color, retryHovered ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 19px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(retry.text, retry.x + retry.w / 2, retry.y + retry.h / 2 + 1);
+
+    const back = this.backButton;
+    const backHovered = this.hoveredId === back.id;
+    this.drawRoundedRect(back.x, back.y, back.w, back.h, 12, back.color, backHovered ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(back.text, back.x + back.w / 2, back.y + back.h / 2 + 1);
+  }
+
   render() {
     const ctx = this.ctx;
 
@@ -1035,6 +1083,10 @@ class WordBuilderGame {
     }
     if (this.screen === "success") {
       this.renderSuccess();
+      return;
+    }
+    if (this.screen === "gameover") {
+      this.renderGameOver();
       return;
     }
 
@@ -1175,19 +1227,20 @@ class WordBuilderGame {
     // Player character
     this.drawPlayer();
 
-    // Player letter inventory badge with clickable collected letters
-    this.drawRoundedRect(24, 510, 310, 38, 10, "rgba(255, 255, 255, 0.94)", "#cbd5e1");
-    ctx.fillStyle = this.inventory.length >= this.maxInventory ? "#dc2626" : "#334155";
+    // Player letter inventory badge with clickable collected letters & remaining capacity
+    const remainingCap = Math.max(0, this.maxInventory - this.inventory.length);
+    this.drawRoundedRect(24, 510, 360, 38, 10, "rgba(255, 255, 255, 0.94)", "#cbd5e1");
+    ctx.fillStyle = remainingCap === 0 ? "#dc2626" : "#334155";
     ctx.font = "bold 13px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Bag (${this.inventory.length}/${this.maxInventory}):`, 36, 529);
+    ctx.fillText(`Bag (${this.inventory.length}/${this.maxInventory}, Left: ${remainingCap}):`, 34, 529);
 
     const invButtons = this.getInventoryButtons();
     if (invButtons.length === 0) {
       ctx.fillStyle = "#94a3b8";
       ctx.font = "600 13px Nunito, Segoe UI, sans-serif";
-      ctx.fillText("Catch letters!", 118, 529);
+      ctx.fillText("Catch letters!", 186, 529);
     } else {
       for (const invBtn of invButtons) {
         const isHovered = this.hoveredId === invBtn.id;
