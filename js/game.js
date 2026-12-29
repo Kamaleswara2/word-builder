@@ -42,6 +42,7 @@ class WordBuilderGame {
     this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 80, h: 36, color: "#64748b" };
     this.particles = [];
     this.floatingLetters = this.createFloatingLetters(18);
+    this.collectibles = this.createCollectibles(6);
     this.hoveredId = null;
     this.keys = { left: false, right: false };
     this.player = {
@@ -401,6 +402,32 @@ class WordBuilderGame {
     return items;
   }
 
+  createCollectibles(count) {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const colors = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899"];
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      items.push({
+        char: alphabet[Math.floor(Math.random() * alphabet.length)],
+        x: 50 + Math.random() * (this.width - 100),
+        y: -40 - Math.random() * 260,
+        radius: 18,
+        speedY: 1.0 + Math.random() * 1.1,
+        swayPhase: Math.random() * Math.PI * 2,
+        color: colors[i % colors.length]
+      });
+    }
+    return items;
+  }
+
+  respawnCollectible(c) {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    c.char = alphabet[Math.floor(Math.random() * alphabet.length)];
+    c.x = 50 + Math.random() * (this.width - 100);
+    c.y = -30 - Math.random() * 120;
+    c.speedY = 1.0 + Math.random() * 1.1;
+  }
+
   update() {
     if (this.feedback.timer > 0) this.feedback.timer -= 1;
 
@@ -427,6 +454,24 @@ class WordBuilderGame {
         this.player.x = Math.max(halfW, Math.min(this.width - halfW, this.player.x));
       } else {
         this.player.walkPhase = 0;
+      }
+
+      // Update floating collectible letters & check player collision
+      for (const c of this.collectibles) {
+        c.y += c.speedY;
+        c.swayPhase += 0.04;
+        c.x += Math.sin(c.swayPhase) * 0.6;
+
+        const dx = c.x - this.player.x;
+        const dy = c.y - this.player.y;
+        if (Math.hypot(dx, dy) < c.radius + 22) {
+          this.score += 15;
+          this.spawnParticles(c.x, c.y, c.color);
+          this.setFeedback(`Collected '${c.char}'! +15 pts`, "#38bdf8", 75);
+          this.respawnCollectible(c);
+        } else if (c.y > this.height + 30) {
+          this.respawnCollectible(c);
+        }
       }
     }
 
@@ -599,6 +644,27 @@ class WordBuilderGame {
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
     ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
+  }
+
+  drawCollectibles() {
+    const ctx = this.ctx;
+    for (const c of this.collectibles) {
+      ctx.save();
+      ctx.fillStyle = c.color;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(c.char, c.x, c.y + 1);
+      ctx.restore();
+    }
   }
 
   drawPlayer() {
@@ -774,6 +840,9 @@ class WordBuilderGame {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+
+    // Collectible alphabet letters
+    this.drawCollectibles();
 
     // Player character
     this.drawPlayer();
