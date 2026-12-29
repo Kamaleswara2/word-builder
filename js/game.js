@@ -17,6 +17,7 @@ class WordBuilderGame {
     this.slots = [];
     this.buttons = [];
     this.particles = [];
+    this.floatingLetters = this.createFloatingLetters(18);
     this.hoveredId = null;
 
     this.setupCanvasResolution();
@@ -253,8 +254,39 @@ class WordBuilderGame {
     }
   }
 
+  createFloatingLetters(count) {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const colors = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899"];
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      items.push({
+        char: alphabet[Math.floor(Math.random() * alphabet.length)],
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        size: 18 + Math.random() * 20,
+        speedY: 0.25 + Math.random() * 0.45,
+        swayAmp: 0.3 + Math.random() * 0.6,
+        phase: Math.random() * Math.PI * 2,
+        rotation: (Math.random() - 0.5) * 0.4,
+        color: colors[i % colors.length],
+        alpha: 0.14 + Math.random() * 0.14
+      });
+    }
+    return items;
+  }
+
   update() {
     if (this.feedback.timer > 0) this.feedback.timer -= 1;
+
+    for (const fl of this.floatingLetters) {
+      fl.y -= fl.speedY;
+      fl.phase += 0.02;
+      fl.x += Math.sin(fl.phase) * fl.swayAmp;
+      if (fl.y < -30) {
+        fl.y = this.height + 30;
+        fl.x = Math.random() * this.width;
+      }
+    }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -279,44 +311,80 @@ class WordBuilderGame {
     }
   }
 
+  drawClassroomBackground() {
+    const ctx = this.ctx;
+
+    // Warm classroom wall
+    const wall = ctx.createLinearGradient(0, 0, 0, this.height);
+    wall.addColorStop(0, "#fffbeb");
+    wall.addColorStop(1, "#fef3c7");
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Subtle notebook / ruled lines on the wall
+    ctx.strokeStyle = "rgba(59, 130, 246, 0.08)";
+    ctx.lineWidth = 1;
+    for (let y = 40; y < this.height; y += 28) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(this.width, y);
+      ctx.stroke();
+    }
+
+    // Classroom chalkboard in the upper-center area
+    this.drawRoundedRect(36, 98, this.width - 72, 210, 16, "#14532d", "#b45309");
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(40, 102, this.width - 80, 202);
+
+    // Floating alphabet letters
+    for (const fl of this.floatingLetters) {
+      ctx.save();
+      ctx.translate(fl.x, fl.y);
+      ctx.rotate(fl.rotation);
+      ctx.globalAlpha = fl.alpha;
+      ctx.fillStyle = fl.color;
+      ctx.font = `800 ${Math.round(fl.size)}px Nunito, Segoe UI, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fl.char, 0, 0);
+      ctx.restore();
+    }
+  }
+
   render() {
     const ctx = this.ctx;
 
-    // Background
-    const bg = ctx.createLinearGradient(0, 0, 0, this.height);
-    bg.addColorStop(0, "#1e293b");
-    bg.addColorStop(1, "#0f172a");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, this.width, this.height);
+    this.drawClassroomBackground();
 
     // Top HUD bar
-    this.drawRoundedRect(24, 20, this.width - 48, 64, 12, "rgba(255,255,255,0.06)");
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "bold 18px Segoe UI, sans-serif";
+    this.drawRoundedRect(24, 18, this.width - 48, 60, 14, "#ffffff", "#e2e8f0");
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Level ${this.levelIndex + 1}`, 44, 52);
+    ctx.fillText(`Level ${this.levelIndex + 1}`, 44, 48);
 
-    ctx.fillStyle = "#38bdf8";
+    ctx.fillStyle = "#2563eb";
     ctx.textAlign = "center";
-    ctx.fillText(`Category: ${this.currentEntry.category}`, this.width / 2, 52);
+    ctx.fillText(`Category: ${this.currentEntry.category}`, this.width / 2, 48);
 
-    ctx.fillStyle = "#fbbf24";
+    ctx.fillStyle = "#d97706";
     ctx.textAlign = "right";
-    ctx.fillText(`Score: ${this.score}  |  Streak: ${this.streak}`, this.width - 44, 52);
+    ctx.fillText(`Score: ${this.score}  |  Streak: ${this.streak}`, this.width - 44, 48);
 
-    // Prompt / Feedback banner
+    // Prompt / Feedback banner on chalkboard
     ctx.textAlign = "center";
-    ctx.font = "600 16px Segoe UI, sans-serif";
+    ctx.font = "600 16px Nunito, Segoe UI, sans-serif";
     if (this.feedback.timer > 0) {
       ctx.fillStyle = this.feedback.color;
-      ctx.fillText(this.feedback.text, this.width / 2, 145, this.width - 80);
+      ctx.fillText(this.feedback.text, this.width / 2, 145, this.width - 110);
     } else {
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = "#dcfce7";
       ctx.fillText("Tap the letter tiles below to spell the word", this.width / 2, 145);
     }
 
-    // Word Slots
+    // Word Slots on chalkboard
     for (const slot of this.slots) {
       const isHovered = this.hoveredId === slot.id;
       this.drawRoundedRect(
@@ -325,13 +393,13 @@ class WordBuilderGame {
         slot.w,
         slot.h,
         12,
-        slot.tileIndex !== null ? "#334155" : "rgba(255,255,255,0.04)",
-        isHovered ? "#38bdf8" : "#475569"
+        slot.tileIndex !== null ? "#fef08a" : "rgba(255,255,255,0.14)",
+        isHovered ? "#fde047" : "rgba(255,255,255,0.45)"
       );
 
       if (slot.tileIndex !== null) {
-        ctx.fillStyle = "#f8fafc";
-        ctx.font = "bold 28px Segoe UI, sans-serif";
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "bold 28px Nunito, Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(this.tiles[slot.tileIndex].char, slot.x + slot.w / 2, slot.y + slot.h / 2 + 2);
@@ -339,23 +407,26 @@ class WordBuilderGame {
     }
 
     // Letter Tiles Rack
-    for (const tile of this.tiles) {
+    const tileColors = ["#3b82f6", "#ec4899", "#8b5cf6", "#06b6d4", "#f97316", "#10b981"];
+    for (let i = 0; i < this.tiles.length; i++) {
+      const tile = this.tiles[i];
       if (tile.used) {
-        this.drawRoundedRect(tile.x, tile.y, tile.w, tile.h, 12, "rgba(255,255,255,0.03)", "#334155");
+        this.drawRoundedRect(tile.x, tile.y, tile.w, tile.h, 12, "rgba(148,163,184,0.2)", "#cbd5e1");
         continue;
       }
       const isHovered = this.hoveredId === tile.id;
+      const baseColor = tileColors[i % tileColors.length];
       this.drawRoundedRect(
         tile.x,
         tile.y,
         tile.w,
         tile.h,
         12,
-        isHovered ? "#6366f1" : "#4f46e5",
-        "#818cf8"
+        baseColor,
+        isHovered ? "#1e293b" : "#ffffff"
       );
       ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 28px Segoe UI, sans-serif";
+      ctx.font = "bold 28px Nunito, Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(tile.char, tile.x + tile.w / 2, tile.y + tile.h / 2 + 2);
