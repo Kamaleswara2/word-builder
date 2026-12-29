@@ -160,6 +160,25 @@ class WordBuilderGame {
   }
 
   hitTest(x, y) {
+    if (this.screen === "menu") {
+      for (const btn of this.menuButtons) {
+        if (this.inRect(x, y, btn)) return btn.id;
+      }
+      return null;
+    }
+    if (this.screen === "levels") {
+      for (const btn of this.levelButtons) {
+        if (this.inRect(x, y, btn)) return btn.id;
+      }
+      if (this.inRect(x, y, this.backButton)) return this.backButton.id;
+      return null;
+    }
+    if (this.screen === "howto" || this.screen === "closed") {
+      if (this.inRect(x, y, this.backButton)) return this.backButton.id;
+      return null;
+    }
+
+    if (this.inRect(x, y, this.hudMenuButton)) return this.hudMenuButton.id;
     for (const tile of this.tiles) {
       if (!tile.used && this.inRect(x, y, tile)) return tile.id;
     }
@@ -177,6 +196,58 @@ class WordBuilderGame {
   }
 
   handleClick(x, y) {
+    if (this.screen === "menu") {
+      for (const btn of this.menuButtons) {
+        if (this.inRect(x, y, btn)) {
+          if (btn.id === "play") {
+            this.screen = "playing";
+            this.levelIndex = 0;
+            this.score = 0;
+            this.streak = 0;
+            this.loadLevel(0);
+          } else if (btn.id === "levels") {
+            this.screen = "levels";
+          } else if (btn.id === "howto") {
+            this.screen = "howto";
+          } else if (btn.id === "exit") {
+            this.screen = "closed";
+            window.close();
+          }
+          return;
+        }
+      }
+      return;
+    }
+
+    if (this.screen === "levels") {
+      for (const btn of this.levelButtons) {
+        if (this.inRect(x, y, btn)) {
+          this.screen = "playing";
+          this.levelIndex = btn.index;
+          this.score = 0;
+          this.streak = 0;
+          this.loadLevel(this.levelIndex);
+          return;
+        }
+      }
+      if (this.inRect(x, y, this.backButton)) {
+        this.screen = "menu";
+      }
+      return;
+    }
+
+    if (this.screen === "howto" || this.screen === "closed") {
+      if (this.inRect(x, y, this.backButton)) {
+        this.screen = "menu";
+      }
+      return;
+    }
+
+    if (this.inRect(x, y, this.hudMenuButton)) {
+      this.screen = "menu";
+      return;
+    }
+
     // Check tiles
     for (let i = 0; i < this.tiles.length; i++) {
       const tile = this.tiles[i];
@@ -390,18 +461,152 @@ class WordBuilderGame {
     }
   }
 
+  renderMenu() {
+    const ctx = this.ctx;
+    this.drawRoundedRect(160, 95, 480, 380, 20, "rgba(255, 255, 255, 0.94)", "#fbbf24");
+
+    ctx.fillStyle = "#1d4ed8";
+    ctx.font = "800 42px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("WordCraft", this.width / 2, 145);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "600 16px Nunito, Segoe UI, sans-serif";
+    ctx.fillText("Build words, learn meanings & boost your vocabulary!", this.width / 2, 185);
+
+    for (const btn of this.menuButtons) {
+      const isHovered = this.hoveredId === btn.id;
+      ctx.save();
+      ctx.globalAlpha = isHovered ? 1 : 0.92;
+      this.drawRoundedRect(btn.x, btn.y, btn.w, btn.h, 12, btn.color, isHovered ? "#1e293b" : null);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 19px Nunito, Segoe UI, sans-serif";
+      ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
+      ctx.restore();
+    }
+  }
+
+  renderLevels() {
+    const ctx = this.ctx;
+    this.drawRoundedRect(100, 95, 600, 405, 20, "rgba(255, 255, 255, 0.95)", "#8b5cf6");
+
+    ctx.fillStyle = "#6d28d9";
+    ctx.font = "800 30px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Select a Level", this.width / 2, 145);
+
+    for (const btn of this.levelButtons) {
+      const isHovered = this.hoveredId === btn.id;
+      this.drawRoundedRect(btn.x, btn.y, btn.w, btn.h, 12, btn.color, isHovered ? "#1e293b" : "#93c5fd");
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 17px Nunito, Segoe UI, sans-serif";
+      ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + 28);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "600 13px Nunito, Segoe UI, sans-serif";
+      ctx.fillText(btn.subtext, btn.x + btn.w / 2, btn.y + 52);
+    }
+
+    const back = this.backButton;
+    const isHovered = this.hoveredId === back.id;
+    this.drawRoundedRect(back.x, back.y, back.w, back.h, 12, back.color, isHovered ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(back.text, back.x + back.w / 2, back.y + back.h / 2 + 1);
+  }
+
+  renderHowTo() {
+    const ctx = this.ctx;
+    this.drawRoundedRect(120, 110, 560, 380, 20, "rgba(255, 255, 255, 0.96)", "#3b82f6");
+
+    ctx.fillStyle = "#1d4ed8";
+    ctx.font = "800 30px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Instructions", this.width / 2, 160);
+
+    const lines = [
+      "1. Click letter tiles to place them into the chalkboard slots.",
+      "2. Click a placed letter (or press Backspace) to remove it.",
+      "3. Use Shuffle to rearrange tiles or Hint for a clue.",
+      "4. Click Submit (or press Enter) to check your word & earn points!"
+    ];
+    ctx.fillStyle = "#334155";
+    ctx.font = "600 16px Nunito, Segoe UI, sans-serif";
+    lines.forEach((line, i) => {
+      ctx.fillText(line, this.width / 2, 225 + i * 42);
+    });
+
+    const btn = this.backButton;
+    const isHovered = this.hoveredId === btn.id;
+    this.drawRoundedRect(btn.x, btn.y, btn.w, btn.h, 12, btn.color, isHovered ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
+  }
+
+  renderClosed() {
+    const ctx = this.ctx;
+    this.drawRoundedRect(160, 150, 480, 330, 20, "rgba(255, 255, 255, 0.96)", "#ef4444");
+
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "800 32px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Thanks for Playing!", this.width / 2, 230);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "600 16px Nunito, Segoe UI, sans-serif";
+    ctx.fillText("You can close this browser tab or return to the menu.", this.width / 2, 285);
+
+    const btn = this.backButton;
+    const isHovered = this.hoveredId === btn.id;
+    this.drawRoundedRect(btn.x, btn.y, btn.w, btn.h, 12, btn.color, isHovered ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
+  }
+
   render() {
     const ctx = this.ctx;
 
     this.drawClassroomBackground();
 
+    if (this.screen === "menu") {
+      this.renderMenu();
+      return;
+    }
+    if (this.screen === "levels") {
+      this.renderLevels();
+      return;
+    }
+    if (this.screen === "howto") {
+      this.renderHowTo();
+      return;
+    }
+    if (this.screen === "closed") {
+      this.renderClosed();
+      return;
+    }
+
     // Top HUD bar
     this.drawRoundedRect(24, 18, this.width - 48, 60, 14, "#ffffff", "#e2e8f0");
+
+    // Menu button in HUD
+    const mBtn = this.hudMenuButton;
+    this.drawRoundedRect(mBtn.x + 12, mBtn.y + 12, mBtn.w, mBtn.h, 8, mBtn.color, this.hoveredId === mBtn.id ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 14px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(mBtn.text, mBtn.x + 12 + mBtn.w / 2, mBtn.y + 12 + mBtn.h / 2 + 1);
+
     ctx.fillStyle = "#1e293b";
     ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Level ${this.levelIndex + 1}`, 44, 48);
+    ctx.fillText(`Level ${this.levelIndex + 1}`, 132, 48);
 
     ctx.fillStyle = "#2563eb";
     ctx.textAlign = "center";
