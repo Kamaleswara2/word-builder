@@ -49,6 +49,10 @@ class WordBuilderGame {
     this.nextLevelButton = { id: "nextLevel", text: "Next Level", x: 290, y: 345, w: 220, h: 52, color: "#10b981" };
     this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 72, h: 36, color: "#64748b" };
     this.hudEnvButton = { id: "hudEnv", text: "Space", x: 102, y: 18, w: 72, h: 36, color: "#0ea5e9" };
+    this.gates = [
+      { id: "gate-left", label: "Left Path", open: true, x: 36, y: 418, w: 96, h: 32, barX: 36, barW: 210, barY: 322 },
+      { id: "gate-right", label: "Right Path", open: true, x: 668, y: 418, w: 96, h: 32, barX: 554, barW: 210, barY: 322 }
+    ];
     this.particles = [];
     this.floatingLetters = this.createFloatingLetters(18);
     this.collectibles = [];
@@ -215,6 +219,10 @@ class WordBuilderGame {
     }
 
     if (this.inRect(x, y, this.hudMenuButton)) return this.hudMenuButton.id;
+    if (this.inRect(x, y, this.hudEnvButton)) return this.hudEnvButton.id;
+    for (const gate of this.gates) {
+      if (this.inRect(x, y, gate)) return gate.id;
+    }
     for (const invBtn of this.getInventoryButtons()) {
       if (this.inRect(x, y, invBtn)) return invBtn.id;
     }
@@ -232,6 +240,15 @@ class WordBuilderGame {
 
   inRect(x, y, r) {
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  }
+
+  toggleEnvironment() {
+    this.environment = this.environment === "classroom" ? "space" : "classroom";
+    const envBtn = this.menuButtons.find((b) => b.id === "env");
+    if (envBtn) {
+      envBtn.text = this.environment === "classroom" ? "Theme: Classroom" : "Theme: Space";
+    }
+    this.hudEnvButton.text = this.environment === "classroom" ? "Space" : "Class";
   }
 
   getInventoryButtons() {
@@ -261,6 +278,8 @@ class WordBuilderGame {
             this.screen = "levels";
           } else if (btn.id === "howto") {
             this.screen = "howto";
+          } else if (btn.id === "env") {
+            this.toggleEnvironment();
           } else if (btn.id === "exit") {
             this.screen = "closed";
             window.close();
@@ -315,6 +334,21 @@ class WordBuilderGame {
     if (this.inRect(x, y, this.hudMenuButton)) {
       this.screen = "menu";
       return;
+    }
+    if (this.inRect(x, y, this.hudEnvButton)) {
+      this.toggleEnvironment();
+      return;
+    }
+    for (const gate of this.gates) {
+      if (this.inRect(x, y, gate)) {
+        gate.open = !gate.open;
+        this.setFeedback(
+          `${gate.label} ${gate.open ? "OPENED" : "CLOSED"}!`,
+          gate.open ? "#10b981" : "#f59e0b",
+          75
+        );
+        return;
+      }
     }
 
     // Check collected inventory letters
@@ -556,10 +590,26 @@ class WordBuilderGame {
       }
 
       // Update floating collectible letters & check player collision
+      const swayMult = this.environment === "space" ? 1.8 : 0.6;
+      const speedMult = this.environment === "space" ? 1.25 : 1.0;
       for (const c of this.collectibles) {
-        c.y += c.speedY;
+        c.y += c.speedY * speedMult;
         c.swayPhase += 0.04;
-        c.x += Math.sin(c.swayPhase) * 0.6;
+        c.x += Math.sin(c.swayPhase) * swayMult;
+        c.x = Math.max(24, Math.min(this.width - 24, c.x));
+
+        // Block collectible letters if a gate path is closed
+        for (const gate of this.gates) {
+          if (
+            !gate.open &&
+            c.x >= gate.barX &&
+            c.x <= gate.barX + gate.barW &&
+            c.y + c.radius >= gate.barY &&
+            c.y - c.radius <= gate.barY + 8
+          ) {
+            c.y = gate.barY - c.radius - 2;
+          }
+        }
 
         const dx = c.x - this.player.x;
         const dy = c.y - this.player.y;
@@ -595,6 +645,45 @@ class WordBuilderGame {
       ctx.strokeStyle = stroke;
       ctx.lineWidth = 2;
       ctx.stroke();
+    }
+  }
+
+  drawSpaceBackground() {
+    const ctx = this.ctx;
+
+    // Deep cosmic sky
+    const sky = ctx.createLinearGradient(0, 0, 0, this.height);
+    sky.addColorStop(0, "#0f172a");
+    sky.addColorStop(1, "#1e1b4b");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Twinkling stars
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    for (let i = 0; i < 36; i++) {
+      const sx = (i * 97) % this.width;
+      const sy = (i * 53) % this.height;
+      const r = (i % 3) + 1;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Cosmic chalkboard
+    this.drawRoundedRect(36, 98, this.width - 72, 210, 16, "#1e293b", "#38bdf8");
+
+    // Floating alphabet letters
+    for (const fl of this.floatingLetters) {
+      ctx.save();
+      ctx.translate(fl.x, fl.y);
+      ctx.rotate(fl.rotation);
+      ctx.globalAlpha = fl.alpha + 0.08;
+      ctx.fillStyle = fl.color;
+      ctx.font = `800 ${Math.round(fl.size)}px Nunito, Segoe UI, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fl.char, 0, 0);
+      ctx.restore();
     }
   }
 
@@ -766,6 +855,36 @@ class WordBuilderGame {
     ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
   }
 
+  drawGates() {
+    const ctx = this.ctx;
+    for (const gate of this.gates) {
+      // Draw path barrier
+      ctx.save();
+      if (gate.open) {
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.5)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(gate.barX, gate.barY);
+        ctx.lineTo(gate.barX + gate.barW, gate.barY);
+        ctx.stroke();
+      } else {
+        this.drawRoundedRect(gate.barX, gate.barY - 4, gate.barW, 8, 4, "#ef4444", "#ffffff");
+      }
+      ctx.restore();
+
+      // Draw interactive switch button
+      const isHovered = this.hoveredId === gate.id;
+      const color = gate.open ? "#10b981" : "#ef4444";
+      this.drawRoundedRect(gate.x, gate.y, gate.w, gate.h, 8, color, isHovered ? "#1e293b" : "#ffffff");
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 12px Nunito, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`${gate.label}: ${gate.open ? "ON" : "OFF"}`, gate.x + gate.w / 2, gate.y + gate.h / 2 + 1);
+    }
+  }
+
   drawCollectibles() {
     const ctx = this.ctx;
     for (const c of this.collectibles) {
@@ -881,7 +1000,11 @@ class WordBuilderGame {
   render() {
     const ctx = this.ctx;
 
-    this.drawClassroomBackground();
+    if (this.environment === "space") {
+      this.drawSpaceBackground();
+    } else {
+      this.drawClassroomBackground();
+    }
 
     if (this.screen === "menu") {
       this.renderMenu();
@@ -907,20 +1030,25 @@ class WordBuilderGame {
     // Top HUD bar
     this.drawRoundedRect(24, 18, this.width - 48, 60, 14, "#ffffff", "#e2e8f0");
 
-    // Menu button in HUD
+    // Menu & Environment buttons in HUD
     const mBtn = this.hudMenuButton;
     this.drawRoundedRect(mBtn.x + 12, mBtn.y + 12, mBtn.w, mBtn.h, 8, mBtn.color, this.hoveredId === mBtn.id ? "#1e293b" : null);
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 14px Nunito, Segoe UI, sans-serif";
+    ctx.font = "bold 13px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(mBtn.text, mBtn.x + 12 + mBtn.w / 2, mBtn.y + 12 + mBtn.h / 2 + 1);
 
+    const eBtn = this.hudEnvButton;
+    this.drawRoundedRect(eBtn.x + 12, eBtn.y + 12, eBtn.w, eBtn.h, 8, eBtn.color, this.hoveredId === eBtn.id ? "#1e293b" : null);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(eBtn.text, eBtn.x + 12 + eBtn.w / 2, eBtn.y + 12 + eBtn.h / 2 + 1);
+
     ctx.fillStyle = "#1e293b";
-    ctx.font = "bold 18px Nunito, Segoe UI, sans-serif";
+    ctx.font = "bold 17px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Level ${this.levelIndex + 1}`, 132, 48);
+    ctx.fillText(`Lv ${this.levelIndex + 1}`, 196, 48);
 
     ctx.fillStyle = "#2563eb";
     ctx.textAlign = "center";
@@ -1026,6 +1154,9 @@ class WordBuilderGame {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+
+    // Interactive path gate switches
+    this.drawGates();
 
     // Collectible alphabet letters
     this.drawCollectibles();
