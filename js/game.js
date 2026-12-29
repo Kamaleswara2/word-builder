@@ -762,14 +762,19 @@ class WordBuilderGame {
 
     // Prompt / Feedback banner on chalkboard
     ctx.textAlign = "center";
-    ctx.font = "600 16px Nunito, Segoe UI, sans-serif";
+    ctx.font = "600 15px Nunito, Segoe UI, sans-serif";
     if (this.feedback.timer > 0) {
       ctx.fillStyle = this.feedback.color;
-      ctx.fillText(this.feedback.text, this.width / 2, 145, this.width - 110);
+      ctx.fillText(this.feedback.text, this.width / 2, 128, this.width - 110);
     } else {
-      ctx.fillStyle = "#dcfce7";
-      ctx.fillText("Tap the letter tiles below to spell the word", this.width / 2, 145);
+      ctx.fillStyle = "#bbf7d0";
+      ctx.fillText(`Hint: ${this.currentEntry.hint}`, this.width / 2, 128, this.width - 110);
     }
+
+    // Target word display above empty letter slots
+    ctx.fillStyle = "#fef08a";
+    ctx.font = "800 22px Nunito, Segoe UI, sans-serif";
+    ctx.fillText(`Target Word: ${this.currentEntry.word}`, this.width / 2, 175);
 
     // Word Slots on chalkboard
     for (const slot of this.slots) {
