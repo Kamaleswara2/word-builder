@@ -114,7 +114,8 @@ class WordBuilderGame {
       y: 220,
       w: tileSize,
       h: tileSize,
-      tileIndex: null
+      tileIndex: null,
+      collectedChar: null
     }));
 
     this.setupButtons();
@@ -198,11 +199,14 @@ class WordBuilderGame {
     }
 
     if (this.inRect(x, y, this.hudMenuButton)) return this.hudMenuButton.id;
+    for (const invBtn of this.getInventoryButtons()) {
+      if (this.inRect(x, y, invBtn)) return invBtn.id;
+    }
     for (const tile of this.tiles) {
       if (!tile.used && this.inRect(x, y, tile)) return tile.id;
     }
     for (const slot of this.slots) {
-      if (slot.tileIndex !== null && this.inRect(x, y, slot)) return slot.id;
+      if ((slot.tileIndex !== null || slot.collectedChar !== null) && this.inRect(x, y, slot)) return slot.id;
     }
     for (const btn of this.buttons) {
       if (this.inRect(x, y, btn)) return btn.id;
@@ -212,6 +216,19 @@ class WordBuilderGame {
 
   inRect(x, y, r) {
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  }
+
+  getInventoryButtons() {
+    const visible = this.inventory.slice(-6);
+    return visible.map((char, i) => ({
+      id: `inv-${i}`,
+      invIndex: this.inventory.length - visible.length + i,
+      char,
+      x: 118 + i * 34,
+      y: 515,
+      w: 28,
+      h: 28
+    }));
   }
 
   handleClick(x, y) {
@@ -267,11 +284,31 @@ class WordBuilderGame {
       return;
     }
 
+    // Check collected inventory letters
+    for (const invBtn of this.getInventoryButtons()) {
+      if (this.inRect(x, y, invBtn)) {
+        const targetWord = this.currentEntry.word;
+        // Prefer placing into a matching empty slot in the target word
+        let targetSlot = this.slots.find(
+          (s, idx) => s.tileIndex === null && s.collectedChar === null && targetWord[idx] === invBtn.char
+        );
+        // Fallback to any empty slot
+        if (!targetSlot) {
+          targetSlot = this.slots.find((s) => s.tileIndex === null && s.collectedChar === null);
+        }
+        if (targetSlot) {
+          targetSlot.collectedChar = invBtn.char;
+          this.inventory.splice(invBtn.invIndex, 1);
+        }
+        return;
+      }
+    }
+
     // Check tiles
     for (let i = 0; i < this.tiles.length; i++) {
       const tile = this.tiles[i];
       if (!tile.used && this.inRect(x, y, tile)) {
-        const emptySlot = this.slots.find((s) => s.tileIndex === null);
+        const emptySlot = this.slots.find((s) => s.tileIndex === null && s.collectedChar === null);
         if (emptySlot) {
           tile.used = true;
           emptySlot.tileIndex = i;
@@ -280,11 +317,16 @@ class WordBuilderGame {
       }
     }
 
-    // Check slots (return tile to rack)
+    // Check slots (return tile or collected letter)
     for (const slot of this.slots) {
       if (slot.tileIndex !== null && this.inRect(x, y, slot)) {
         this.tiles[slot.tileIndex].used = false;
         slot.tileIndex = null;
+        return;
+      }
+      if (slot.collectedChar !== null && this.inRect(x, y, slot)) {
+        this.inventory.push(slot.collectedChar);
+        slot.collectedChar = null;
         return;
       }
     }
@@ -311,6 +353,11 @@ class WordBuilderGame {
         this.slots[i].tileIndex = null;
         break;
       }
+      if (this.slots[i].collectedChar !== null) {
+        this.inventory.push(this.slots[i].collectedChar);
+        this.slots[i].collectedChar = null;
+        break;
+      }
     }
   }
 
@@ -319,6 +366,10 @@ class WordBuilderGame {
       if (slot.tileIndex !== null) {
         this.tiles[slot.tileIndex].used = false;
         slot.tileIndex = null;
+      }
+      if (slot.collectedChar !== null) {
+        this.inventory.push(slot.collectedChar);
+        slot.collectedChar = null;
       }
     }
   }
@@ -337,7 +388,11 @@ class WordBuilderGame {
 
   submitWord() {
     const built = this.slots
-      .map((s) => (s.tileIndex !== null ? this.tiles[s.tileIndex].char : ""))
+      .map((s) => {
+        if (s.tileIndex !== null) return this.tiles[s.tileIndex].char;
+        if (s.collectedChar !== null) return s.collectedChar;
+        return "";
+      })
       .join("");
 
     if (built.length < this.currentEntry.word.length) {
@@ -779,22 +834,24 @@ class WordBuilderGame {
     // Word Slots on chalkboard
     for (const slot of this.slots) {
       const isHovered = this.hoveredId === slot.id;
+      const hasLetter = slot.tileIndex !== null || slot.collectedChar !== null;
       this.drawRoundedRect(
         slot.x,
         slot.y,
         slot.w,
         slot.h,
         12,
-        slot.tileIndex !== null ? "#fef08a" : "rgba(255,255,255,0.14)",
+        hasLetter ? "#fef08a" : "rgba(255,255,255,0.14)",
         isHovered ? "#fde047" : "rgba(255,255,255,0.45)"
       );
 
-      if (slot.tileIndex !== null) {
+      if (hasLetter) {
+        const ch = slot.tileIndex !== null ? this.tiles[slot.tileIndex].char : slot.collectedChar;
         ctx.fillStyle = "#1e293b";
         ctx.font = "bold 28px Nunito, Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(this.tiles[slot.tileIndex].char, slot.x + slot.w / 2, slot.y + slot.h / 2 + 2);
+        ctx.fillText(ch, slot.x + slot.w / 2, slot.y + slot.h / 2 + 2);
       }
     }
 
@@ -854,19 +911,38 @@ class WordBuilderGame {
     // Player character
     this.drawPlayer();
 
-    // Player letter inventory badge
-    const recent = this.inventory.slice(-8).join(" ");
-    this.drawRoundedRect(24, 512, 260, 34, 10, "rgba(255, 255, 255, 0.92)", "#cbd5e1");
+    // Player letter inventory badge with clickable collected letters
+    this.drawRoundedRect(24, 510, 310, 38, 10, "rgba(255, 255, 255, 0.94)", "#cbd5e1");
     ctx.fillStyle = "#334155";
     ctx.font = "bold 13px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(
-      `Inventory (${this.inventory.length}): ${recent || "None"}`,
-      36,
-      529,
-      236
-    );
+    ctx.fillText(`Bag (${this.inventory.length}):`, 36, 529);
+
+    const invButtons = this.getInventoryButtons();
+    if (invButtons.length === 0) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 13px Nunito, Segoe UI, sans-serif";
+      ctx.fillText("Catch letters!", 118, 529);
+    } else {
+      for (const invBtn of invButtons) {
+        const isHovered = this.hoveredId === invBtn.id;
+        this.drawRoundedRect(
+          invBtn.x,
+          invBtn.y,
+          invBtn.w,
+          invBtn.h,
+          6,
+          isHovered ? "#2563eb" : "#3b82f6",
+          isHovered ? "#1e293b" : "#93c5fd"
+        );
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 14px Nunito, Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(invBtn.char, invBtn.x + invBtn.w / 2, invBtn.y + invBtn.h / 2 + 1);
+      }
+    }
   }
 
   loop() {
