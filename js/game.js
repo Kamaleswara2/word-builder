@@ -43,6 +43,16 @@ class WordBuilderGame {
     this.particles = [];
     this.floatingLetters = this.createFloatingLetters(18);
     this.hoveredId = null;
+    this.keys = { left: false, right: false };
+    this.player = {
+      x: this.width / 2,
+      y: 518,
+      w: 36,
+      h: 42,
+      speed: 4.2,
+      facing: 1,
+      walkPhase: 0
+    };
 
     this.setupCanvasResolution();
     this.loadLevel(this.levelIndex);
@@ -144,8 +154,15 @@ class WordBuilderGame {
     window.addEventListener("resize", () => this.setupCanvasResolution());
 
     window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") this.keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") this.keys.right = true;
       if (e.key === "Enter") this.submitWord();
       if (e.key === "Backspace") this.removeLastLetter();
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") this.keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") this.keys.right = false;
     });
   }
 
@@ -397,6 +414,22 @@ class WordBuilderGame {
       }
     }
 
+    if (this.screen === "playing") {
+      let move = 0;
+      if (this.keys.left) move -= 1;
+      if (this.keys.right) move += 1;
+
+      if (move !== 0) {
+        this.player.x += move * this.player.speed;
+        this.player.facing = move;
+        this.player.walkPhase += 0.25;
+        const halfW = this.player.w / 2 + 8;
+        this.player.x = Math.max(halfW, Math.min(this.width - halfW, this.player.x));
+      } else {
+        this.player.walkPhase = 0;
+      }
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx;
@@ -568,6 +601,49 @@ class WordBuilderGame {
     ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
   }
 
+  drawPlayer() {
+    const ctx = this.ctx;
+    const p = this.player;
+    const bob = p.walkPhase > 0 ? Math.abs(Math.sin(p.walkPhase)) * 4 : 0;
+
+    ctx.save();
+    ctx.translate(p.x, p.y - bob);
+
+    // Shadow
+    ctx.fillStyle = "rgba(15, 23, 42, 0.18)";
+    ctx.beginPath();
+    ctx.ellipse(0, 22 + bob, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    this.drawRoundedRect(-14, -6, 28, 24, 8, "#3b82f6", "#1d4ed8");
+
+    // Head
+    ctx.fillStyle = "#fde68a";
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -16, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Eyes (oriented by facing direction)
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(p.facing * 4 - 3, -17, 2.2, 0, Math.PI * 2);
+    ctx.arc(p.facing * 4 + 4, -17, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Feet
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(-7, 19, 4, 0, Math.PI * 2);
+    ctx.arc(7, 19, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   render() {
     const ctx = this.ctx;
 
@@ -698,6 +774,9 @@ class WordBuilderGame {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+
+    // Player character
+    this.drawPlayer();
   }
 
   loop() {
