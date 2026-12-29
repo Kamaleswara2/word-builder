@@ -31,6 +31,18 @@ const WORD_BANK = [
     definition: "A celestial body moving in an elliptical orbit around a star."
   },
   {
+    word: "FLOWER",
+    category: "Nature",
+    hint: "The colorful blossom of a plant",
+    definition: "The seed-bearing part of a plant, often surrounded by brightly colored petals."
+  },
+  {
+    word: "SCHOOL",
+    category: "Education",
+    hint: "A place where students go to learn",
+    definition: "An institution for educating children and young people."
+  },
+  {
     word: "RHYTHM",
     category: "Music",
     hint: "A strong, regular repeated pattern of movement or sound",
