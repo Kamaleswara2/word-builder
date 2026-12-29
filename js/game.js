@@ -47,7 +47,7 @@ class WordBuilderGame {
     this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 80, h: 36, color: "#64748b" };
     this.particles = [];
     this.floatingLetters = this.createFloatingLetters(18);
-    this.collectibles = this.createCollectibles(6);
+    this.collectibles = [];
     this.hoveredId = null;
     this.keys = { left: false, right: false };
     this.player = {
@@ -125,6 +125,7 @@ class WordBuilderGame {
     }));
 
     this.setupButtons();
+    this.collectibles = this.createCollectiblesForWord(entry.word);
   }
 
   setupButtons() {
@@ -464,22 +465,23 @@ class WordBuilderGame {
     return items;
   }
 
-  createCollectibles(count) {
+  createCollectiblesForWord(word) {
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const colors = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899"];
-    const items = [];
-    for (let i = 0; i < count; i++) {
-      items.push({
-        char: alphabet[Math.floor(Math.random() * alphabet.length)],
-        x: 50 + Math.random() * (this.width - 100),
-        y: -40 - Math.random() * 260,
-        radius: 18,
-        speedY: 1.0 + Math.random() * 1.1,
-        swayPhase: Math.random() * Math.PI * 2,
-        color: colors[i % colors.length]
-      });
+    const letters = word.split("");
+    // Add 3 extra random letters around the screen
+    for (let i = 0; i < 3; i++) {
+      letters.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
     }
-    return items;
+    return letters.map((char, i) => ({
+      char,
+      x: 60 + Math.random() * (this.width - 120),
+      y: -30 - Math.random() * 240,
+      radius: 18,
+      speedY: 1.0 + Math.random() * 0.9,
+      swayPhase: Math.random() * Math.PI * 2,
+      color: colors[i % colors.length]
+    }));
   }
 
   respawnCollectible(c) {

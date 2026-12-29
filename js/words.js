@@ -1,6 +1,30 @@
 // Educational word bank with categories, hints, and definitions
 const WORD_BANK = [
   {
+    word: "CAT",
+    category: "Animals",
+    hint: "A small furry pet that says meow",
+    definition: "A small domesticated carnivorous mammal with soft fur."
+  },
+  {
+    word: "DOG",
+    category: "Animals",
+    hint: "A friendly pet that barks",
+    definition: "A domesticated carnivorous mammal often kept as a pet."
+  },
+  {
+    word: "SUN",
+    category: "Nature",
+    hint: "The bright star in our daytime sky",
+    definition: "The star around which the earth orbits, giving us light and heat."
+  },
+  {
+    word: "HAT",
+    category: "Clothing",
+    hint: "Something you wear on your head",
+    definition: "A shaped covering for the head worn for warmth or fashion."
+  },
+  {
     word: "PLANET",
     category: "Science",
     hint: "A large celestial body orbiting a star",
