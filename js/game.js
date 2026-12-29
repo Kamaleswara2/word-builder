@@ -44,6 +44,7 @@ class WordBuilderGame {
       };
     });
     this.backButton = { id: "back", text: "Back to Menu", x: 300, y: 425, w: 200, h: 48, color: "#6366f1" };
+    this.nextLevelButton = { id: "nextLevel", text: "Next Level", x: 290, y: 345, w: 220, h: 52, color: "#10b981" };
     this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 80, h: 36, color: "#64748b" };
     this.particles = [];
     this.floatingLetters = this.createFloatingLetters(18);
@@ -204,6 +205,11 @@ class WordBuilderGame {
       if (this.inRect(x, y, this.backButton)) return this.backButton.id;
       return null;
     }
+    if (this.screen === "success") {
+      if (this.inRect(x, y, this.nextLevelButton)) return this.nextLevelButton.id;
+      if (this.inRect(x, y, this.backButton)) return this.backButton.id;
+      return null;
+    }
 
     if (this.inRect(x, y, this.hudMenuButton)) return this.hudMenuButton.id;
     for (const invBtn of this.getInventoryButtons()) {
@@ -280,6 +286,23 @@ class WordBuilderGame {
     }
 
     if (this.screen === "howto" || this.screen === "closed") {
+      if (this.inRect(x, y, this.backButton)) {
+        this.screen = "menu";
+      }
+      return;
+    }
+
+    if (this.screen === "success") {
+      if (this.inRect(x, y, this.nextLevelButton)) {
+        if (this.levelIndex >= WORD_BANK.length) {
+          this.levelIndex = 0;
+          this.score = 0;
+          this.streak = 0;
+        }
+        this.screen = "playing";
+        this.loadLevel(this.levelIndex);
+        return;
+      }
       if (this.inRect(x, y, this.backButton)) {
         this.screen = "menu";
       }
