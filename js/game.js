@@ -12,6 +12,7 @@ class WordBuilderGame {
     this.score = 0;
     this.streak = 0;
     this.inventory = [];
+    this.maxInventory = 5;
     this.levelDuration = 45;
     this.timeLeft = this.levelDuration;
     this.levelEnding = false;
@@ -97,6 +98,7 @@ class WordBuilderGame {
     const entry = WORD_BANK[index % WORD_BANK.length];
     this.currentEntry = entry;
     this.showHint = false;
+    this.maxInventory = entry.word.length + 2;
     this.timeLeft = this.levelDuration;
     this.levelEnding = false;
 
@@ -614,11 +616,20 @@ class WordBuilderGame {
         const dx = c.x - this.player.x;
         const dy = c.y - this.player.y;
         if (Math.hypot(dx, dy) < c.radius + 22) {
-          this.score += 15;
-          this.inventory.push(c.char);
-          this.spawnParticles(c.x, c.y, c.color);
-          this.setFeedback(`Collected '${c.char}'! Added to inventory (+15 pts)`, "#38bdf8", 75);
-          this.respawnCollectible(c);
+          if (this.inventory.length >= this.maxInventory) {
+            this.setFeedback(
+              `Bag full (${this.inventory.length}/${this.maxInventory})! Choose useful letters carefully!`,
+              "#f59e0b",
+              75
+            );
+            this.respawnCollectible(c);
+          } else {
+            this.score += 15;
+            this.inventory.push(c.char);
+            this.spawnParticles(c.x, c.y, c.color);
+            this.setFeedback(`Collected '${c.char}'! Added to bag (+15 pts)`, "#38bdf8", 75);
+            this.respawnCollectible(c);
+          }
         } else if (c.y > this.height + 30) {
           this.respawnCollectible(c);
         }
@@ -1166,11 +1177,11 @@ class WordBuilderGame {
 
     // Player letter inventory badge with clickable collected letters
     this.drawRoundedRect(24, 510, 310, 38, 10, "rgba(255, 255, 255, 0.94)", "#cbd5e1");
-    ctx.fillStyle = "#334155";
+    ctx.fillStyle = this.inventory.length >= this.maxInventory ? "#dc2626" : "#334155";
     ctx.font = "bold 13px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Bag (${this.inventory.length}):`, 36, 529);
+    ctx.fillText(`Bag (${this.inventory.length}/${this.maxInventory}):`, 36, 529);
 
     const invButtons = this.getInventoryButtons();
     if (invButtons.length === 0) {
