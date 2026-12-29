@@ -10,6 +10,7 @@ class WordBuilderGame {
     this.levelIndex = 0;
     this.score = 0;
     this.streak = 0;
+    this.inventory = [];
     this.showHint = false;
     this.feedback = { text: "", color: "#38bdf8", timer: 0 };
 
@@ -466,8 +467,9 @@ class WordBuilderGame {
         const dy = c.y - this.player.y;
         if (Math.hypot(dx, dy) < c.radius + 22) {
           this.score += 15;
+          this.inventory.push(c.char);
           this.spawnParticles(c.x, c.y, c.color);
-          this.setFeedback(`Collected '${c.char}'! +15 pts`, "#38bdf8", 75);
+          this.setFeedback(`Collected '${c.char}'! Added to inventory (+15 pts)`, "#38bdf8", 75);
           this.respawnCollectible(c);
         } else if (c.y > this.height + 30) {
           this.respawnCollectible(c);
@@ -846,6 +848,20 @@ class WordBuilderGame {
 
     // Player character
     this.drawPlayer();
+
+    // Player letter inventory badge
+    const recent = this.inventory.slice(-8).join(" ");
+    this.drawRoundedRect(24, 512, 260, 34, 10, "rgba(255, 255, 255, 0.92)", "#cbd5e1");
+    ctx.fillStyle = "#334155";
+    ctx.font = "bold 13px Nunito, Segoe UI, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      `Inventory (${this.inventory.length}): ${recent || "None"}`,
+      36,
+      529,
+      236
+    );
   }
 
   loop() {
