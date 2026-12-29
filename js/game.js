@@ -6,6 +6,7 @@ class WordBuilderGame {
     this.height = 560;
 
     // Game state
+    this.screen = "menu"; // "menu" | "howto" | "levels" | "playing" | "closed"
     this.levelIndex = 0;
     this.score = 0;
     this.streak = 0;
@@ -16,6 +17,29 @@ class WordBuilderGame {
     this.tiles = [];
     this.slots = [];
     this.buttons = [];
+    this.menuButtons = [
+      { id: "play", text: "Play", x: 290, y: 215, w: 220, h: 48, color: "#10b981" },
+      { id: "levels", text: "Level Selection", x: 290, y: 275, w: 220, h: 48, color: "#8b5cf6" },
+      { id: "howto", text: "Instructions", x: 290, y: 335, w: 220, h: 48, color: "#3b82f6" },
+      { id: "exit", text: "Exit", x: 290, y: 395, w: 220, h: 48, color: "#ef4444" }
+    ];
+    this.levelButtons = WORD_BANK.map((entry, i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      return {
+        id: `level-${i}`,
+        index: i,
+        text: `Level ${i + 1}`,
+        subtext: entry.category,
+        x: 130 + col * 140,
+        y: 205 + row * 95,
+        w: 122,
+        h: 76,
+        color: "#3b82f6"
+      };
+    });
+    this.backButton = { id: "back", text: "Back to Menu", x: 300, y: 425, w: 200, h: 48, color: "#6366f1" };
+    this.hudMenuButton = { id: "menu", text: "Menu", x: 24, y: 18, w: 80, h: 36, color: "#64748b" };
     this.particles = [];
     this.floatingLetters = this.createFloatingLetters(18);
     this.hoveredId = null;
