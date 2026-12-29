@@ -95,13 +95,25 @@ class WordBuilderGame {
     }
   }
 
+  restartGame() {
+    this.levelIndex = 0;
+    this.score = 0;
+    this.streak = 0;
+    this.particles = [];
+    this.screen = "playing";
+    this.loadLevel(0);
+  }
+
   loadLevel(index) {
     const entry = WORD_BANK[index % WORD_BANK.length];
     this.currentEntry = entry;
     this.showHint = false;
+    this.inventory = [];
+    this.feedback.timer = 0;
     this.maxInventory = entry.word.length + 2;
     this.timeLeft = this.levelDuration;
     this.levelEnding = false;
+    this.lastTimestamp = performance.now();
 
     // Shuffle letters for the tile rack
     const letters = entry.word.split("");
@@ -277,11 +289,7 @@ class WordBuilderGame {
       for (const btn of this.menuButtons) {
         if (this.inRect(x, y, btn)) {
           if (btn.id === "play") {
-            this.screen = "playing";
-            this.levelIndex = 0;
-            this.score = 0;
-            this.streak = 0;
-            this.loadLevel(0);
+            this.restartGame();
           } else if (btn.id === "levels") {
             this.screen = "levels";
           } else if (btn.id === "howto") {
@@ -325,12 +333,11 @@ class WordBuilderGame {
     if (this.screen === "success") {
       if (this.inRect(x, y, this.nextLevelButton)) {
         if (this.levelIndex >= WORD_BANK.length) {
-          this.levelIndex = 0;
-          this.score = 0;
-          this.streak = 0;
+          this.restartGame();
+        } else {
+          this.screen = "playing";
+          this.loadLevel(this.levelIndex);
         }
-        this.screen = "playing";
-        this.loadLevel(this.levelIndex);
         return;
       }
       if (this.inRect(x, y, this.backButton)) {
@@ -341,8 +348,7 @@ class WordBuilderGame {
 
     if (this.screen === "gameover") {
       if (this.inRect(x, y, this.retryButton)) {
-        this.screen = "playing";
-        this.loadLevel(this.levelIndex);
+        this.restartGame();
         return;
       }
       if (this.inRect(x, y, this.backButton)) {
