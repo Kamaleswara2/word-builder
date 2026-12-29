@@ -1026,16 +1026,16 @@ class WordBuilderGame {
     const ctx = this.ctx;
     this.drawRoundedRect(140, 100, 520, 395, 20, "rgba(255, 255, 255, 0.96)", "#f59e0b");
 
-    ctx.fillStyle = "#d97706";
-    ctx.font = "800 34px Nunito, Segoe UI, sans-serif";
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "800 36px Nunito, Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("Time's Up!", this.width / 2, 155);
+    ctx.fillText("Game Over", this.width / 2, 148);
 
     ctx.fillStyle = "#475569";
-    ctx.font = "600 17px Nunito, Segoe UI, sans-serif";
-    ctx.fillText(`Target Word was: ${this.currentEntry.word}`, this.width / 2, 205);
-    ctx.fillText(`Level Reached: ${this.levelIndex + 1}`, this.width / 2, 240);
+    ctx.font = "600 16px Nunito, Segoe UI, sans-serif";
+    ctx.fillText("Time ran out before the word was completed!", this.width / 2, 184);
+    ctx.fillText(`Target Word: ${this.currentEntry.word}  |  Level Reached: ${this.levelIndex + 1}`, this.width / 2, 224);
 
     ctx.fillStyle = "#1d4ed8";
     ctx.font = "800 26px Nunito, Segoe UI, sans-serif";
