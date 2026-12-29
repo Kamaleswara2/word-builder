@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WordCraft — 2D Educational Word Builder</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="game-header">
+      <h1>WordCraft</h1>
+      <p class="subtitle">Build words from the letter tiles &amp; learn their meanings!</p>
+    </header>
+
+    <main class="canvas-wrapper">
+      <canvas id="gameCanvas" width="800" height="560">
+        Your browser does not support HTML5 Canvas.
+      </canvas>
+    </main>
+
+    <footer class="game-footer">
+      <span>Click tiles to spell &bull; Click placed letters to remove &bull; Press Enter to submit</span>
+    </footer>
+  </div>
+
+  <script src="js/words.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
